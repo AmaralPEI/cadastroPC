@@ -596,7 +596,7 @@
       try {
         await html5QrCode.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 240, height: 240 } },
+          { fps: 15, qrbox: { width: 250, height: 250 } },
           async (decodedText) => {
             const codigo = decodedText.trim().toUpperCase();
             const agora = Date.now();
@@ -604,6 +604,10 @@
               return;
             }
             ultimaLeitura = { codigo, tempo: agora };
+
+            if (navigator.vibrate) navigator.vibrate(150);
+
+            mostrarFeedback(`QR detectado: "${codigo}". Processando...`, "warning");
             await processarQrCode(codigo);
           }
         );
@@ -611,7 +615,7 @@
         scannerAtivo = false;
         readerEl.classList.add("hidden");
         btn.innerText = "Abrir Câmera Contínua";
-        mostrarFeedback("Não foi possível abrir a câmera. Verifique as permissões.", "error");
+        mostrarFeedback("Erro ao abrir câmera: " + err, "error");
       }
     } else {
       await html5QrCode.stop();
