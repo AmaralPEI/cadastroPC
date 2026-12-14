@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Notebooks - MVP</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --adm: #7c3aed;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .container { max-width: 980px; margin: 0 auto; padding: 16px; }
+    .hidden { display: none !important; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+      margin-bottom: 16px;
+    }
+
+    h1, h2, h3, h4 { margin-top: 0; }
+    p { color: var(--muted); line-height: 1.5; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-prof { background: var(--primary); color: #fff; }
+    .btn-prof:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-adm { background: var(--adm); color: #fff; }
+    .btn-adm:hover:not(:disabled) { opacity: 0.92; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover:not(:disabled) { background: #f8fafc; }
+    .btn-lg { width: 100%; padding: 18px; font-size: 18px; margin-bottom: 12px; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--card);
+      padding: 16px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-ok { background: #dcfce7; color: var(--success); }
+    .badge-uso { background: #fef3c7; color: var(--warning); }
+    .badge-danger { background: #fee2e2; color: var(--danger); }
+    .badge-adm { background: #ede9fe; color: var(--adm); }
+    .badge-prof { background: #dbeafe; color: var(--primary); }
+
+    .alert {
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+    .alert-success { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+    .alert-error { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .alert-warning { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-num { font-size: 28px; font-weight: 800; margin: 4px 0; }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    th { background: #f8fafc; font-weight: 600; color: var(--muted); }
+
+    #reader { width: 100%; max-width: 420px; margin: 14px auto; border-radius: 10px; overflow: hidden; border: 2px solid var(--primary); }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .tab-btn.active { background: var(--adm); color: #fff; border-color: var(--adm); }
+
+    .prof-group {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    .prof-group.pendente { border-left: 5px solid var(--danger); }
+    .prof-group.concluido { border-left: 5px solid var(--success); }
+
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .qr-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      background: #fff;
+    }
+    .qr-box div { display: flex; justify-content: center; margin-bottom: 10px; }
+
+    .input-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    input[type="text"], input[type="email"], input[type="date"] {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div id="feedback" class="alert hidden"></div>
+
+  <!-- TELA 1: ESCOLHA DE PERFIL -->
+  <div id="screen-role" class="card" style="max-width: 460px; margin: 60px auto; text-align: center;">
+    <h1>Controle de Notebooks</h1>
+    <p>Selecione seu perfil de acesso para continuar:</p>
+    <div style="margin-top: 24px;">
+      <button class="btn btn-prof btn-lg" onclick="selecionarPerfil('professor')">Sou Professor</button>
+      <button class="btn btn-adm btn-lg" onclick="selecionarPerfil('adm')">Sou ADM</button>
+    </div>
+  </div>
+
+  <!-- TELA 2: LOGIN COM GOOGLE -->
+  <div id="screen-login" class="card hidden" style="max-width: 460px; margin: 60px auto; text-align: center;">
+    <span id="login-badge" class="badge badge-prof">Acesso Professor</span>
+    <h2 style="margin-top: 12px;">Entrar com E-mail Institucional</h2>
+    <p id="login-desc">Autentique-se com sua conta Google para iniciar sua sessão.</p>
+    <div style="margin-top: 24px; display: flex; flex-direction: column; gap: 10px;">
+      <button class="btn btn-prof" onclick="fazerLoginGoogle()">Entrar com Google</button>
+      <button class="btn btn-outline" onclick="voltarInicio()">Voltar</button>
+    </div>
+  </div>
+
+  <!-- TELA 3: PAINEL DO PROFESSOR -->
+  <div id="screen-prof" class="hidden">
+    <div class="topbar">
+      <div>
+        <strong id="prof-nome">Professor</strong> <span class="badge badge-prof">Professor</span><br />
+        <small id="prof-email" style="color: var(--muted);"></small>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button id="btn-encerrar-sessao" class="btn btn-success" onclick="encerrarSessaoProfessor()" disabled>Encerrar Sessão</button>
+        <button id="btn-sair-prof" class="btn btn-outline" onclick="tentarSairProfessor()">Sair</button>
+      </div>
+    </div>
+
+    <div id="aviso-pendencia-prof" class="alert alert-warning hidden">
+      Você possui computadores pendentes nesta sessão. Escaneie todos os QR Codes na devolução antes de encerrar a sessão ou sair do aplicativo.
+    </div>
+
+    <div class="card">
+      <h3>Scanner Contínuo (Retirada e Devolução)</h3>
+      <p>A câmera permanece aberta para você ler vários QR Codes seguidos. Se o PC estiver livre, entra para você; se já estiver com você, é marcado como devolvido.</p>
+      <button id="btn-toggle-scan" class="btn btn-prof" onclick="alternarScanner()">Abrir Câmera Contínua</button>
+      <div id="reader" class="hidden"></div>
+
+      <div style="margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--border);">
+        <small style="color: var(--muted);">Atalho de teste MVP (simular leitura de QR Code):</small>
+        <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+          <button class="btn btn-outline" onclick="processarQrCode('PC-01')">Ler PC-01</button>
+          <button class="btn btn-outline" onclick="processarQrCode('PC-02')">Ler PC-02</button>
+          <button class="btn btn-outline" onclick="processarQrCode('PC-03')">Ler PC-03</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="split-grid">
+      <div class="card" style="border-top: 4px solid var(--warning);">
+        <h3>Com você agora (<span id="count-prof-pendentes">0</span>)</h3>
+        <p>Computadores aguardando devolução:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Equipamento</th>
+              <th>Retirada</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-prof-pendentes">
+            <tr><td colspan="3">Nenhum computador com você no momento.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="border-top: 4px solid var(--success);">
+        <h3>Devolvidos nesta sessão (<span id="count-prof-devolvidos">0</span>)</h3>
+        <p>Computadores já baixados antes de encerrar:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Equipamento</th>
+              <th>Devolvido às</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-prof-devolvidos">
+            <tr><td colspan="3">Nenhuma devolução registrada nesta sessão.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELA 4: PAINEL DO ADM -->
+  <div id="screen-adm" class="hidden">
+    <div class="topbar no-print">
+      <div>
+        <strong id="adm-nome">Administrador</strong> <span class="badge badge-adm">ADM</span><br />
+        <small id="adm-email" style="color: var(--muted);"></small>
+      </div>
+      <button class="btn btn-outline" onclick="sairGeral()">Sair</button>
+    </div>
+
+    <div class="stats-grid no-print">
+      <div class="stat-card">
+        <small>Total de Computadores</small>
+        <div class="stat-num" id="stat-total">0</div>
+      </div>
+      <div class="stat-card">
+        <small>Em Uso (Pendentes)</small>
+        <div class="stat-num" id="stat-uso" style="color: var(--danger);">0</div>
+      </div>
+      <div class="stat-card">
+        <small>Disponíveis</small>
+        <div class="stat-num" id="stat-livres" style="color: var(--success);">0</div>
+      </div>
+      <div class="stat-card">
+        <small>Professores com Sessão Ativa</small>
+        <div class="stat-num" id="stat-profs" style="color: var(--adm);">0</div>
+      </div>
+    </div>
+
+    <div class="tabs no-print">
+      <button id="tab-btn-professores" class="btn tab-btn active" onclick="mudarAbaAdm('professores')">Computadores por Professor</button>
+      <button id="tab-btn-relatorio" class="btn tab-btn" onclick="mudarAbaAdm('relatorio')">Relatório Diário</button>
+      <button id="tab-btn-qrcodes" class="btn tab-btn" onclick="mudarAbaAdm('qrcodes')">QR Codes MVP (3 PCs)</button>
+      <button id="tab-btn-config" class="btn tab-btn" onclick="mudarAbaAdm('config')">Gerenciar ADMs e PCs</button>
+    </div>
+
+    <div id="adm-aba-professores" class="card">
+      <h3>Acompanhamento por Professor (Tempo Real)</h3>
+      <p>Veja quais computadores estão com cada professor e se já foram devolvidos. Em caso de esquecimento, você pode registrar a devolução manualmente.</p>
+      <div id="lista-professores-adm"></div>
+    </div>
+
+    <div id="adm-aba-relatorio" class="card hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+        <div>
+          <h3 style="margin-bottom: 4px;">Relatório Diário de Uso e Rastreamento</h3>
+          <small style="color: var(--muted);">Mostra todas as retiradas e devoluções do dia selecionado.</small>
+        </div>
+        <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <input type="date" id="filtro-data" onchange="carregarRelatorioDiario()" />
+          <button class="btn btn-outline" onclick="exportarCSV()">Baixar Planilha (CSV)</button>
+          <button class="btn btn-adm" onclick="window.print()">Imprimir / PDF</button>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Professor</th>
+            <th>E-mail</th>
+            <th>Computador</th>
+            <th>Retirada</th>
+            <th>Devolução</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-relatorio-diario"></tbody>
+      </table>
+    </div>
+
+    <div id="adm-aba-qrcodes" class="card hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3>3 QR Codes de Teste (MVP)</h3>
+          <p>Aponte a câmera do celular diretamente para estes códigos ou imprima para colar nos computadores de teste.</p>
+        </div>
+        <button class="btn btn-adm no-print" onclick="window.print()">Imprimir QR Codes</button>
+      </div>
+      <div class="qr-grid" id="container-qrcodes"></div>
+    </div>
+
+    <div id="adm-aba-config" class="card hidden">
+      <h3>Gerenciar Administradores</h3>
+      <p>Adicione outros e-mails Google que podem entrar como ADM:</p>
+      <div class="input-row">
+        <input type="email" id="novo-adm-email" placeholder="exemplo@escola.edu.br" style="min-width: 260px;" />
+        <button class="btn btn-adm" onclick="adicionarAdm()">Adicionar ADM</button>
+      </div>
+      <ul id="lista-adms-cadastrados" style="margin-top: 12px; padding-left: 20px;"></ul>
+
+      <hr style="margin: 24px 0; border: none; border-top: 1px solid var(--border);" />
+
+      <h3>Computadores Cadastrados</h3>
+      <p>No MVP estão configurados os 3 computadores iniciais (PC-01, PC-02, PC-03).</p>
+      <button class="btn btn-outline" onclick="garantirPcsIniciais()">Recriar / Verificar 3 PCs do MVP</button>
+      <table>
+        <thead>
+          <tr>
+            <th>Código QR</th>
+            <th>Nome</th>
+            <th>Status Atual</th>
+            <th>Com quem está</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-todos-pcs"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore, collection, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc,
+    onSnapshot, query, where, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDoHnTcoNLmMfIjX1FlK1xxZpKQDz7lF5c",
+    authDomain: "controle-de-pc-amaral.firebaseapp.com",
+    projectId: "controle-de-pc-amaral",
+    storageBucket: "controle-de-pc-amaral.firebasestorage.app",
+    messagingSenderId: "471446199321",
+    appId: "1:471446199321:web:84ffaa9d573a42544c9e88",
+    measurementId: "G-G56L6VVKLM"
+  };
+
+  // Coloque aqui o e-mail que vai entrar como ADM
+  const ADM_PRINCIPAL = "outroluiz@gmail.com";
+
+  // (Opcional) Restringir domínio institucional dos professores. Ex: "@escola.edu.br" ou "" para qualquer Google
+  const DOMINIO_INSTITUCIONAL = "";
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+
+  let usuarioAtual = null;
+  let sessaoAtivaId = null;
+  let itensSessaoAtual = [];
+  let html5QrCode = null;
+  let scannerAtivo = false;
+  let ultimaLeitura = { codigo: null, tempo: 0 };
+  let dadosRelatorioAtual = [];
+
+  function tocarBip() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.12);
+    } catch (e) {}
+  }
+
+  window.selecionarPerfil = (perfil) => {
+    limparFeedback();
+    localStorage.setItem("perfil_selecionado", perfil);
+    document.getElementById("screen-role").classList.add("hidden");
+    document.getElementById("screen-login").classList.remove("hidden");
+
+    const badge = document.getElementById("login-badge");
+    const desc = document.getElementById("login-desc");
+    if (perfil === "adm") {
+      badge.className = "badge badge-adm";
+      badge.innerText = "Acesso Administrativo (ADM)";
+      desc.innerText = "Entre com um e-mail Google autorizado como administrador.";
+    } else {
+      badge.className = "badge badge-prof";
+      badge.innerText = "Acesso Professor";
+      desc.innerText = "Entre com seu e-mail institucional Google para iniciar sua sessão.";
+    }
+  };
+
+  window.voltarInicio = () => {
+    limparFeedback();
+    document.getElementById("screen-login").classList.add("hidden");
+    document.getElementById("screen-role").classList.remove("hidden");
+  };
+
+  window.fazerLoginGoogle = async () => {
+    limparFeedback();
+    try {
+      const res = await signInWithPopup(auth, provider);
+      await validarEntrada(res.user);
+    } catch (err) {
+      mostrarFeedback("Não foi possível concluir o login Google: " + err.message, "error");
+    }
+  };
+
+  async function validarEntrada(user) {
+    const email = user.email.toLowerCase();
+    const perfil = localStorage.getItem("perfil_selecionado") || "professor";
+
+    if (DOMINIO_INSTITUCIONAL && !email.endsWith(DOMINIO_INSTITUCIONAL.toLowerCase())) {
+      await signOut(auth);
+      mostrarFeedback(`Acesso restrito a contas ${DOMINIO_INSTITUCIONAL}.`, "error");
+      return;
+    }
+
+    if (perfil === "adm") {
+      const autorizado = await verificarSeEhAdm(email);
+      if (!autorizado) {
+        await signOut(auth);
+        mostrarFeedback("Este e-mail não tem permissão de ADM.", "error");
+        return;
+      }
+      usuarioAtual = user;
+      iniciarPainelAdm(user);
+    } else {
+      usuarioAtual = user;
+      await iniciarPainelProfessor(user);
+    }
+  }
+
+  async function verificarSeEhAdm(email) {
+    if (email === ADM_PRINCIPAL.toLowerCase()) return true;
+    const admDoc = await getDoc(doc(db, "adms", email));
+    return admDoc.exists();
+  }
+
+  onAuthStateChanged(auth, async (user) => {
+    if (user && localStorage.getItem("perfil_selecionado")) {
+      await validarEntrada(user);
+    }
+  });
+
+  window.sairGeral = async () => {
+    if (scannerAtivo && html5QrCode) {
+      await html5QrCode.stop();
+      scannerAtivo = false;
+    }
+    localStorage.removeItem("perfil_selecionado");
+    await signOut(auth);
+    location.reload();
+  };
+
+  async function iniciarPainelProfessor(user) {
+    document.getElementById("screen-role").classList.add("hidden");
+    document.getElementById("screen-login").classList.add("hidden");
+    document.getElementById("screen-prof").classList.remove("hidden");
+
+    document.getElementById("prof-nome").innerText = user.displayName || "Professor";
+    document.getElementById("prof-email").innerText = user.email;
+
+    await garantirPcsIniciais(true);
+
+    const qSessao = query(
+      collection(db, "sessoes"),
+      where("professor_email", "==", user.email),
+      where("status", "==", "aberta")
+    );
+
+    onSnapshot(qSessao, (snapshot) => {
+      if (snapshot.empty) {
+        sessaoAtivaId = null;
+        itensSessaoAtual = [];
+        renderizarTabelasProfessor();
+        return;
+      }
+
+      const docSessao = snapshot.docs[0];
+      sessaoAtivaId = docSessao.id;
+      const dados = docSessao.data();
+      itensSessaoAtual = dados.itens || [];
+      renderizarTabelasProfessor();
+    });
+  }
+
+  function renderizarTabelasProfessor() {
+    const pendentes = itensSessaoAtual.filter(i => i.status === "em_uso");
+    const devolvidos = itensSessaoAtual.filter(i => i.status === "devolvido");
+
+    document.getElementById("count-prof-pendentes").innerText = pendentes.length;
+    document.getElementById("count-prof-devolvidos").innerText = devolvidos.length;
+
+    const tbodyPend = document.getElementById("tabela-prof-pendentes");
+    tbodyPend.innerHTML = pendentes.length === 0
+      ? `<tr><td colspan="3">Nenhum computador com você no momento.</td></tr>`
+      : pendentes.map(i => `
+          <tr>
+            <td><strong>${i.pc_id}</strong></td>
+            <td>${i.pc_nome}</td>
+            <td>${i.retirado_hora || "-"}</td>
+          </tr>
+        `).join("");
+
+    const tbodyDev = document.getElementById("tabela-prof-devolvidos");
+    tbodyDev.innerHTML = devolvidos.length === 0
+      ? `<tr><td colspan="3">Nenhuma devolução registrada nesta sessão.</td></tr>`
+      : devolvidos.map(i => `
+          <tr>
+            <td><strong>${i.pc_id}</strong></td>
+            <td>${i.pc_nome}</td>
+            <td>${i.devolvido_hora || "-"}</td>
+          </tr>
+        `).join("");
+
+    const btnEncerrar = document.getElementById("btn-encerrar-sessao");
+    const aviso = document.getElementById("aviso-pendencia-prof");
+
+    if (pendentes.length > 0) {
+      btnEncerrar.disabled = true;
+      aviso.classList.remove("hidden");
+    } else if (devolvidos.length > 0 && sessaoAtivaId) {
+      btnEncerrar.disabled = false;
+      aviso.classList.add("hidden");
+    } else {
+      btnEncerrar.disabled = true;
+      aviso.classList.add("hidden");
+    }
+  }
+
+  window.alternarScanner = async () => {
+    const readerEl = document.getElementById("reader");
+    const btn = document.getElementById("btn-toggle-scan");
+
+    if (!scannerAtivo) {
+      readerEl.classList.remove("hidden");
+      btn.innerText = "Fechar Câmera";
+      html5QrCode = new Html5Qrcode("reader");
+      scannerAtivo = true;
+
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          async (decodedText) => {
+            const codigo = decodedText.trim().toUpperCase();
+            const agora = Date.now();
+            if (ultimaLeitura.codigo === codigo && (agora - ultimaLeitura.tempo) < 2500) {
+              return;
+            }
+            ultimaLeitura = { codigo, tempo: agora };
+            await processarQrCode(codigo);
+          }
+        );
+      } catch (err) {
+        scannerAtivo = false;
+        readerEl.classList.add("hidden");
+        btn.innerText = "Abrir Câmera Contínua";
+        mostrarFeedback("Não foi possível abrir a câmera. Verifique as permissões.", "error");
+      }
+    } else {
+      await html5QrCode.stop();
+      scannerAtivo = false;
+      readerEl.classList.add("hidden");
+      btn.innerText = "Abrir Câmera Contínua";
+    }
+  };
+
+  window.processarQrCode = async (codigoQr) => {
+    const pcRef = doc(db, "computadores", codigoQr);
+    const pcSnap = await getDoc(pcRef);
+
+    if (!pcSnap.exists()) {
+      mostrarFeedback(`QR Code "${codigoQr}" não está cadastrado no sistema.`, "error");
+      return;
+    }
+
+    const pc = pcSnap.data();
+    const horaAgora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+    if (pc.status === "disponivel") {
+      let sId = sessaoAtivaId;
+      let listaAtual = [...itensSessaoAtual];
+
+      if (!sId) {
+        const novaSessao = await addDoc(collection(db, "sessoes"), {
+          professor_email: usuarioAtual.email,
+          professor_nome: usuarioAtual.displayName || usuarioAtual.email,
+          status: "aberta",
+          aberta_em: serverTimestamp(),
+          itens: []
+        });
+        sId = novaSessao.id;
+        sessaoAtivaId = sId;
+      }
+
+      const regHist = await addDoc(collection(db, "registros_uso"), {
+        data_dia: obterDataHojeISO(),
+        professor_email: usuarioAtual.email,
+        professor_nome: usuarioAtual.displayName || usuarioAtual.email,
+        pc_id: codigoQr,
+        pc_nome: pc.nome,
+        retirada_em: serverTimestamp(),
+        retirada_hora: horaAgora,
+        devolucao_em: null,
+        devolucao_hora: null,
+        status: "em_uso"
+      });
+
+      listaAtual.push({
+        pc_id: codigoQr,
+        pc_nome: pc.nome,
+        status: "em_uso",
+        retirado_hora: horaAgora,
+        devolvido_hora: null,
+        registro_id: regHist.id
+      });
+
+      await updateDoc(doc(db, "sessoes", sId), { itens: listaAtual });
+      await updateDoc(pcRef, {
+        status: "em_uso",
+        professor_email: usuarioAtual.email,
+        professor_nome: usuarioAtual.displayName || usuarioAtual.email,
+        retirado_hora: horaAgora,
+        registro_id: regHist.id
+      });
+
+      tocarBip();
+      mostrarFeedback(`Retirado: ${pc.nome} (${codigoQr}) adicionado à sua sessão.`, "success");
+      return;
+    }
+
+    if (pc.status === "em_uso" && pc.professor_email === usuarioAtual.email) {
+      const listaAtual = itensSessaoAtual.map(item => {
+        if (item.pc_id === codigoQr && item.status === "em_uso") {
+          return { ...item, status: "devolvido", devolvido_hora: horaAgora };
+        }
+        return item;
+      });
+
+      if (sessaoAtivaId) {
+        await updateDoc(doc(db, "sessoes", sessaoAtivaId), { itens: listaAtual });
+      }
+
+      if (pc.registro_id) {
+        await updateDoc(doc(db, "registros_uso", pc.registro_id), {
+          devolucao_em: serverTimestamp(),
+          devolucao_hora: horaAgora,
+          status: "devolvido"
+        });
+      }
+
+      await updateDoc(pcRef, {
+        status: "disponivel",
+        professor_email: null,
+        professor_nome: null,
+        retirado_hora: null,
+        registro_id: null
+      });
+
+      tocarBip();
+      mostrarFeedback(`Devolvido: ${pc.nome} (${codigoQr}) baixado com sucesso!`, "success");
+      return;
+    }
+
+    mostrarFeedback(`Atenção: ${pc.nome} (${codigoQr}) está em uso por ${pc.professor_nome}.`, "error");
+  };
+
+  window.encerrarSessaoProfessor = async () => {
+    const pendentes = itensSessaoAtual.filter(i => i.status === "em_uso");
+    if (pendentes.length > 0) {
+      mostrarFeedback("Você ainda precisa devolver todos os computadores antes de encerrar a sessão.", "error");
+      return;
+    }
+
+    if (sessaoAtivaId) {
+      await deleteDoc(doc(db, "sessoes", sessaoAtivaId));
+      sessaoAtivaId = null;
+      itensSessaoAtual = [];
+      renderizarTabelasProfessor();
+      mostrarFeedback("Sessão encerrada e limpa! Todos os computadores foram devolvidos.", "success");
+    }
+  };
+
+  window.tentarSairProfessor = async () => {
+    const pendentes = itensSessaoAtual.filter(i => i.status === "em_uso");
+    if (pendentes.length > 0) {
+      mostrarFeedback(`Saída bloqueada: você ainda está com ${pendentes.length} computador(es) não devolvido(s).`, "error");
+      return;
+    }
+
+    if (sessaoAtivaId) {
+      await deleteDoc(doc(db, "sessoes", sessaoAtivaId));
+    }
+    await sairGeral();
+  };
+
+  async function iniciarPainelAdm(user) {
+    document.getElementById("screen-role").classList.add("hidden");
+    document.getElementById("screen-login").classList.add("hidden");
+    document.getElementById("screen-adm").classList.remove("hidden");
+
+    document.getElementById("adm-nome").innerText = user.displayName || "Administrador";
+    document.getElementById("adm-email").innerText = user.email;
+    document.getElementById("filtro-data").value = obterDataHojeISO();
+
+    await garantirPcsIniciais(true);
+    gerarQrCodesVisuais();
+    carregarListaAdms();
+
+    onSnapshot(collection(db, "computadores"), (snap) => {
+      let total = 0, emUso = 0, livres = 0;
+      const tbodyTodos = document.getElementById("tabela-todos-pcs");
+      tbodyTodos.innerHTML = "";
+
+      snap.forEach((docSnap) => {
+        total++;
+        const pc = docSnap.data();
+        if (pc.status === "em_uso") emUso++; else livres++;
+
+        tbodyTodos.innerHTML += `
+          <tr>
+            <td><strong>${docSnap.id}</strong></td>
+            <td>${pc.nome}</td>
+            <td><span class="badge ${pc.status === 'em_uso' ? 'badge-danger' : 'badge-ok'}">${pc.status === 'em_uso' ? 'Em uso' : 'Disponível'}</span></td>
+            <td>${pc.professor_nome || '-'}</td>
+          </tr>
+        `;
+      });
+
+      document.getElementById("stat-total").innerText = total;
+      document.getElementById("stat-uso").innerText = emUso;
+      document.getElementById("stat-livres").innerText = livres;
+    });
+
+    onSnapshot(collection(db, "sessoes"), (snap) => {
+      document.getElementById("stat-profs").innerText = snap.size;
+      const container = document.getElementById("lista-professores-adm");
+
+      if (snap.empty) {
+        container.innerHTML = `<p>Nenhum professor com sessão ativa no momento. Todos os computadores estão devolvidos.</p>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      snap.forEach((docSnap) => {
+        const s = docSnap.data();
+        const itens = s.itens || [];
+        const pendentes = itens.filter(i => i.status === "em_uso");
+        const devolvidos = itens.filter(i => i.status === "devolvido");
+        const temPendencia = pendentes.length > 0;
+
+        container.innerHTML += `
+          <div class="prof-group ${temPendencia ? 'pendente' : 'concluido'}">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+              <div>
+                <strong style="font-size: 16px;">${s.professor_nome}</strong>
+                <span class="badge ${temPendencia ? 'badge-danger' : 'badge-ok'}" style="margin-left: 8px;">
+                  ${temPendencia ? `${pendentes.length} pendente(s)` : 'Tudo devolvido'}
+                </span><br />
+                <small style="color: var(--muted);">${s.professor_email} • Total retirado na sessão: ${itens.length}</small>
+              </div>
+            </div>
+
+            <div style="margin-top: 12px;">
+              <strong>Com o professor agora:</strong>
+              ${pendentes.length === 0
+                ? '<span style="color: var(--success);">Nenhum</span>'
+                : pendentes.map(p => `
+                    <span class="badge badge-danger" style="margin: 4px 4px 0 0;">
+                      ${p.pc_id} (desde ${p.retirado_hora})
+                      <button onclick="baixaManualAdm('${docSnap.id}', '${p.pc_id}')" style="margin-left: 6px; border: none; background: #991b1b; color: #fff; border-radius: 4px; cursor: pointer; font-size: 11px; padding: 2px 6px;">Dar Baixa</button>
+                    </span>
+                  `).join("")
+              }
+            </div>
+
+            ${devolvidos.length > 0 ? `
+              <div style="margin-top: 8px;">
+                <strong>Já devolvidos na sessão:</strong>
+                ${devolvidos.map(d => `<span class="badge badge-ok" style="margin: 4px 4px 0 0;">${d.pc_id} (${d.devolvido_hora})</span>`).join("")}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      });
+    });
+
+    carregarRelatorioDiario();
+  }
+
+  window.baixaManualAdm = async (sessaoId, pcId) => {
+    if (!confirm(`Confirmar devolução manual do ${pcId} pelo ADM?`)) return;
+    const horaAgora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+    const sessaoRef = doc(db, "sessoes", sessaoId);
+    const sessaoSnap = await getDoc(sessaoRef);
+    if (sessaoSnap.exists()) {
+      const itens = sessaoSnap.data().itens || [];
+      const atualizados = itens.map(i => i.pc_id === pcId ? { ...i, status: "devolvido", devolvido_hora: horaAgora + " (ADM)" } : i);
+      await updateDoc(sessaoRef, { itens: atualizados });
+    }
+
+    const pcRef = doc(db, "computadores", pcId);
+    const pcSnap = await getDoc(pcRef);
+    if (pcSnap.exists() && pcSnap.data().registro_id) {
+      await updateDoc(doc(db, "registros_uso", pcSnap.data().registro_id), {
+        devolucao_em: serverTimestamp(),
+        devolucao_hora: horaAgora + " (ADM)",
+        status: "devolvido"
+      });
+    }
+
+    await updateDoc(pcRef, {
+      status: "disponivel",
+      professor_email: null,
+      professor_nome: null,
+      retirado_hora: null,
+      registro_id: null
+    });
+
+    mostrarFeedback(`Devolução manual registrada para ${pcId}.`, "success");
+  };
+
+  window.carregarRelatorioDiario = () => {
+    const dataFiltro = document.getElementById("filtro-data").value;
+    if (!dataFiltro) return;
+
+    const q = query(collection(db, "registros_uso"), where("data_dia", "==", dataFiltro));
+    onSnapshot(q, (snap) => {
+      const tbody = document.getElementById("tabela-relatorio-diario");
+      dadosRelatorioAtual = [];
+
+      if (snap.empty) {
+        tbody.innerHTML = `<tr><td colspan="6">Nenhum registro encontrado para esta data.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = "";
+      snap.forEach((docSnap) => {
+        const r = docSnap.data();
+        dadosRelatorioAtual.push(r);
+        const pendente = r.status === "em_uso";
+
+        tbody.innerHTML += `
+          <tr style="${pendente ? 'background: #fef2f2;' : ''}">
+            <td><strong>${r.professor_nome}</strong></td>
+            <td>${r.professor_email}</td>
+            <td>${r.pc_nome} (${r.pc_id})</td>
+            <td>${r.retirada_hora || '-'}</td>
+            <td>${r.devolucao_hora || '-'}</td>
+            <td><span class="badge ${pendente ? 'badge-danger' : 'badge-ok'}">${pendente ? 'NÃO DEVOLVIDO' : 'Devolvido'}</span></td>
+          </tr>
+        `;
+      });
+    });
+  };
+
+  window.exportarCSV = () => {
+    if (dadosRelatorioAtual.length === 0) {
+      mostrarFeedback("Não há dados na data selecionada para exportar.", "error");
+      return;
+    }
+    const linhas = [
+      ["Data", "Professor", "Email", "Codigo PC", "Nome PC", "Hora Retirada", "Hora Devolucao", "Situacao"].join(";")
+    ];
+    dadosRelatorioAtual.forEach(r => {
+      linhas.push([
+        r.data_dia,
+        `"${r.professor_nome}"`,
+        r.professor_email,
+        r.pc_id,
+        `"${r.pc_nome}"`,
+        r.retirada_hora || "",
+        r.devolucao_hora || "",
+        r.status === "em_uso" ? "NAO DEVOLVIDO" : "Devolvido"
+      ].join(";"));
+    });
+
+    const blob = new Blob(["\uFEFF" + linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `relatorio-notebooks-${document.getElementById("filtro-data").value}.csv`;
+    link.click();
+  };
+
+  window.mudarAbaAdm = (aba) => {
+    ["professores", "relatorio", "qrcodes", "config"].forEach(nome => {
+      document.getElementById(`adm-aba-${nome}`).classList.add("hidden");
+      document.getElementById(`tab-btn-${nome}`).classList.remove("active");
+    });
+    document.getElementById(`adm-aba-${aba}`).classList.remove("hidden");
+    document.getElementById(`tab-btn-${aba}`).classList.add("active");
+  };
+
+  window.garantirPcsIniciais = async (silencioso = false) => {
+    const pcs = [
+      { id: "PC-01", nome: "Notebook 01" },
+      { id: "PC-02", nome: "Notebook 02" },
+      { id: "PC-03", nome: "Notebook 03" }
+    ];
+    for (const pc of pcs) {
+      const ref = doc(db, "computadores", pc.id);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        await setDoc(ref, {
+          nome: pc.nome,
+          status: "disponivel",
+          professor_email: null,
+          professor_nome: null,
+          retirado_hora: null,
+          registro_id: null
+        });
+      }
+    }
+    if (!silencioso) mostrarFeedback("Os 3 computadores do MVP (PC-01, PC-02, PC-03) estão prontos!", "success");
+  };
+
+  function gerarQrCodesVisuais() {
+    const container = document.getElementById("container-qrcodes");
+    container.innerHTML = "";
+    ["PC-01", "PC-02", "PC-03"].forEach(cod => {
+      const div = document.createElement("div");
+      div.className = "qr-box";
+      div.innerHTML = `<div id="qr-img-${cod}"></div><strong>${cod}</strong>`;
+      container.appendChild(div);
+      new QRCode(document.getElementById(`qr-img-${cod}`), { text: cod, width: 150, height: 150 });
+    });
+  }
+
+  window.adicionarAdm = async () => {
+    const input = document.getElementById("novo-adm-email");
+    const email = input.value.trim().toLowerCase();
+    if (!email || !email.includes("@")) return;
+    await setDoc(doc(db, "adms", email), { adicionado_por: usuarioAtual.email });
+    input.value = "";
+    mostrarFeedback(`ADM ${email} adicionado com sucesso.`, "success");
+  };
+
+  function carregarListaAdms() {
+    onSnapshot(collection(db, "adms"), (snap) => {
+      const ul = document.getElementById("lista-adms-cadastrados");
+      ul.innerHTML = `<li><strong>${ADM_PRINCIPAL}</strong> (ADM Principal)</li>`;
+      snap.forEach(d => {
+        ul.innerHTML += `<li>${d.id} <button onclick="removerAdm('${d.id}')" style="margin-left:8px; color:red; border:none; background:none; cursor:pointer;">[Remover]</button></li>`;
+      });
+    });
+  }
+
+  window.removerAdm = async (email) => {
+    await deleteDoc(doc(db, "adms", email));
+    mostrarFeedback(`ADM ${email} removido.`, "success");
+  };
+
+  function obterDataHojeISO() {
+    const agora = new Date();
+    const offset = agora.getTimezoneOffset();
+    const local = new Date(agora.getTime() - (offset * 60 * 1000));
+    return local.toISOString().split("T")[0];
+  }
+
+  function mostrarFeedback(msg, tipo) {
+    const el = document.getElementById("feedback");
+    el.className = `alert alert-${tipo}`;
+    el.innerText = msg;
+    el.classList.remove("hidden");
+  }
+
+  function limparFeedback() {
+    document.getElementById("feedback").classList.add("hidden");
+  }
+</script>
+</body>
+</html>
